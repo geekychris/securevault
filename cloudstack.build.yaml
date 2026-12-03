@@ -1,0 +1,17 @@
+# Build file for Jenkins pr-check and `cws build run verify`.
+# Headless Linux (arm64/amd64): plain go toolchain, no cgo, no GUI, no devices.
+# No Postgres or other services: nothing in this repo uses them, so the
+# go-service fallback's pg-dev-up step is deliberately not used.
+# Not covered: the Docker image build (needs a Docker daemon; build it with
+# `docker build .`), and `go test -race` (needs cgo and a C toolchain; run
+# `CGO_ENABLED=1 go test -race ./...` where gcc is available, e.g. on a Mac).
+stack: go-service
+commands:
+  setup: go mod download
+  build: go build ./...
+  test: go test -count=1 -timeout 15m ./...
+  lint: test -z "$(gofmt -l . | grep -v '^vendor/')" && go vet ./...
+  verify: test -z "$(gofmt -l . | grep -v '^vendor/')" && go vet ./... && go build ./... && go test -count=1 -timeout 15m ./...
+environment:
+  env:
+    CGO_ENABLED: "0"
